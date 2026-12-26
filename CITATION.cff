@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use rhesbm, please cite the paper below."
+type: software
+title: "rhesbm: relational hyperevent stochastic blockmodels for temporal hypergraphs"
+abstract: >-
+  A Python package that fits relational hyperevent models (RHEMs) and relational
+  hyperevent stochastic blockmodels (RHE-SBMs) to temporal hypergraphs.
+authors:
+  - family-names: Nakajima
+    given-names: Kazuki
+    affiliation: Tokyo Metropolitan University
+repository-code: "https://github.com/kazuibasou/rhesbm"
+license: MIT
+version: "0.1.0"
+keywords:
+  - temporal hypergraphs
+  - relational event models
+  - stochastic blockmodels
+preferred-citation:
+  type: article
+  authors:
+    - family-names: Nakajima
+      given-names: Kazuki
+      affiliation: Tokyo Metropolitan University
+  title: "Relational Hyperevent Stochastic Blockmodels for Temporal Hypergraphs"
+  journal: "arXiv preprint arXiv:2612.36675"
+  year: 2026
+  doi: "10.48550/arXiv.2612.36675"
+  url: "https://arxiv.org/abs/2612.36675"
+  status: preprint

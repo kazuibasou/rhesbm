@@ -1,0 +1,269 @@
+id,name,country,type
+I205783295,Cornell University,US,education
+I27837315,University of Michigan,US,education
+I107639228,University of Notre Dame,US,education
+I1308548392,Santa Fe Institute,US,funder
+I74973139,Carnegie Mellon University,US,education
+I97018004,Stanford University,US,education
+I4210119109,Indiana University Bloomington,US,education
+I63966007,Massachusetts Institute of Technology,US,education
+I134940468,Institute for Scientific Interchange,IT,facility
+I111088046,Boston University,US,education
+I136199984,Harvard University,US,education
+I9617848,Universitat Politècnica de Catalunya,ES,education
+I111979921,Northwestern University,US,education
+I13955877,Bar-Ilan University,IL,education
+I201448701,University of Washington,US,education
+I130769515,Pennsylvania State University,US,education
+I1294671590,Centre National de la Recherche Scientifique,FR,government
+I204250578,"University of California, Irvine",US,education
+I157725225,University of Illinois Urbana-Champaign,US,education
+I55732556,Arizona State University,US,education
+I78577930,Columbia University,US,education
+I241749,University of Cambridge,GB,education
+I12912129,Northeastern University,US,education
+I255234318,Universidad de Zaragoza,ES,education
+I40120149,University of Oxford,GB,education
+I99065089,Tsinghua University,CN,education
+I1290206253,Microsoft (United States),US,company
+I4210134091,Yahoo (United States),US,company
+I66946132,"University of Maryland, College Park",US,education
+I36258959,University of California San Diego,US,education
+I71999127,Universitat de Barcelona,ES,education
+I55952717,Universitat Rovira i Virgili,ES,education
+I1324840837,Hewlett-Packard (United States),US,company
+I1341412227,IBM (United States),US,company
+I19820366,Chinese Academy of Sciences,CN,government
+I126520041,University of Science and Technology of China,CN,education
+I157485424,Korea Advanced Institute of Science and Technology,KR,education
+I95457486,"University of California, Berkeley",US,education
+I168719708,City University of Hong Kong,HK,education
+I169521973,University of New Mexico,US,education
+I186143895,Lehigh University,US,education
+I95674353,UCLouvain,BE,education
+I12323705,The Abdus Salam International Centre for Theoretical Physics (ICTP),IT,facility
+I4210085935,IBM Research - Almaden,US,facility
+I183067930,Shanghai Jiao Tong University,CN,education
+I169381384,University of Groningen,NL,education
+I2801851002,Harvard University Press,US,other
+I154570441,"University of California, Santa Barbara",US,education
+I145311948,Johns Hopkins University,US,education
+I130701444,Georgia Institute of Technology,US,education
+I150229711,University of Electronic Science and Technology of China,CN,education
+I35440088,ETH Zurich,CH,education
+I106118109,Eötvös Loránd University,HU,education
+I861853513,Sapienza University of Rome,IT,education
+I4210120482,Physico-Technical Institute,RU,facility
+I1174212,University of Southern California,US,education
+I165779595,The University of Melbourne,AU,education
+I57206974,New York University,US,education
+I103531236,Boston College,US,education
+I185261750,University of Toronto,CA,education
+I4210123447,London Institute for Mathematical Sciences,GB,education
+I154338468,University of Fribourg,CH,education
+I4210149433,Institute for Complex Systems,IT,facility
+I39063666,University of Catania,IT,education
+I4210113369,Microsoft Research Asia (China),CN,company
+I52357470,The Ohio State University,US,education
+I130238516,University of Minnesota,US,education
+I161318765,"University of California, Los Angeles",US,education
+I86519309,The University of Texas at Austin,US,education
+I1343871089,Los Alamos National Laboratory,US,facility
+I47508984,Imperial College London,GB,education
+I1291425158,Google (United States),US,company
+I172675005,Nanyang Technological University,SG,education
+I39422238,University of Illinois Chicago,US,education
+I4210116497,"Istituto Nazionale di Fisica Nucleare, Sezione di Catania",IT,facility
+I5124864,École Polytechnique Fédérale de Lausanne,CH,education
+I74801974,The University of Tokyo,JP,education
+I20231570,Peking University,CN,education
+I20089843,Princeton University,US,education
+I139264467,Seoul National University,KR,education
+I79576946,University of Pennsylvania,US,education
+I182534213,Universidade do Porto,PT,education
+I149899117,Max Planck Society,DE,nonprofit
+I90267481,Umeå University,SE,education
+I24603500,University of Massachusetts Amherst,US,education
+I4210121786,Max Planck Institute for Software Systems,DE,facility
+I87216513,Michigan State University,US,education
+I887064364,University of Amsterdam,NL,education
+I177725633,Chinese University of Hong Kong,HK,education
+I1283103587,AT&T (United States),US,company
+I84218800,"University of California, Davis",US,education
+I17974374,Universidade de São Paulo,BR,education
+I40347166,University of Chicago,US,education
+I24943067,Fudan University,CN,education
+I102197404,Université Paris-Sud,FR,education
+I143302722,University of Kentucky,US,education
+I29770179,Budapest University of Technology and Economics,HU,education
+I102322142,"Rutgers, The State University of New Jersey",US,education
+I7597260,Hungarian Academy of Sciences,HU,government
+I82880672,Beihang University,CN,education
+I138006243,University of Arizona,US,education
+I165799507,Rensselaer Polytechnic Institute,US,education
+I33213144,University of Florida,US,education
+I98358874,Delft University of Technology,NL,education
+I4210117453,Dana-Farber Cancer Institute,US,facility
+I2800095910,Yahoo (Spain),ES,company
+I189712700,University of Konstanz,DE,education
+I141945490,University of British Columbia,CA,education
+I161593684,Stockholm University,SE,education
+I16944753,Clarkson University,US,education
+I122411786,California Institute of Technology,US,education
+I165932596,National University of Singapore,SG,education
+I125687163,City College of New York,US,education
+I45129253,University College London,GB,education
+I18014758,Simon Fraser University,CA,education
+I166337079,Queen Mary University of London,GB,education
+I219193219,Purdue University West Lafayette,US,education
+I25254941,Beijing Normal University,CN,education
+I14243506,Hong Kong Polytechnic University,HK,education
+I60200437,Potsdam Institute for Climate Impact Research,DE,facility
+I114027177,University of North Carolina at Chapel Hill,US,education
+I141568987,Hong Kong Baptist University,HK,education
+I27357992,Dalian University of Technology,CN,education
+I149594827,Xidian University,CN,education
+I53964585,Weizmann Institute of Science,IL,education
+I135310074,University of Wisconsin–Madison,US,education
+I1325784139,Yahoo (United Kingdom),GB,company
+I170201317,University of Pittsburgh,US,education
+I47720641,Huazhong University of Science and Technology,CN,education
+I4210109170,Laboratoire de Physique Théorique,FR,facility
+I1283280774,Brigham and Women's Hospital,US,healthcare
+I9927081,Aalto University,FI,education
+I4210114444,Meta (United States),US,company
+I139759216,Beijing University of Posts and Telecommunications,CN,education
+I60858718,University of Aveiro,PT,education
+I204465549,Washington University in St. Louis,US,education
+I39555362,University of Warwick,GB,education
+I103635307,"University of California, Riverside",US,education
+I148128674,University of Shanghai for Science and Technology,CN,education
+I153976015,University of Ljubljana,SI,education
+I865915315,Vrije Universiteit Amsterdam,NL,education
+I16391192,Tel Aviv University,IL,education
+I153648349,University of Leicester,GB,education
+I76130692,Zhejiang University,CN,education
+I859038795,Virginia Tech,US,education
+I200769079,Hong Kong University of Science and Technology,HK,education
+I129604602,The University of Sydney,AU,education
+I79891267,Singapore Management University,SG,education
+I170486558,Universitat Pompeu Fabra,ES,education
+I37461747,Wuhan University,CN,education
+I111236770,University of Vermont,US,education
+I4210114115,IBM Research - Thomas J. Watson Research Center,US,facility
+I37696226,University of Maribor,SI,education
+I113940042,Shanghai University,CN,education
+I1289243028,Oak Ridge National Laboratory,US,facility
+I173498003,Palo Alto Research Center,US,facility
+I4210116941,Mediterranean Institute for Advanced Studies,ES,facility
+I110200422,Universidade Federal de Minas Gerais,BR,education
+I170897317,Duke University,US,education
+I28407311,University of Manchester,GB,education
+I118347636,Australian National University,AU,education
+I72816309,Drexel University,US,education
+I5023651,McGill University,CA,education
+I32971472,Yale University,US,education
+I19772626,Yeshiva University,US,education
+I162714631,George Mason University,US,education
+I150468666,Emory University,US,education
+I193662353,Utrecht University,NL,education
+I21193070,Beijing Jiaotong University,CN,education
+I155781252,University of South Carolina,US,education
+I2750212522,Cold Spring Harbor Laboratory,US,nonprofit
+I1343180700,Intel (United States),US,company
+I63190737,"University at Buffalo, State University of New York",US,education
+I12356871,Télécom Paris,FR,education
+I79272384,"University of Maryland, Baltimore County",US,education
+I39343248,Humboldt-Universität zu Berlin,DE,education
+I93860229,Politecnico di Milano,IT,education
+I176453806,University of Potsdam,DE,education
+I170215575,National University of Defense Technology,CN,education
+I243754102,Universidade Federal do Ceará,BR,education
+I138549579,Scuola Internazionale Superiore di Studi Avanzati,IT,education
+I200870766,Brookhaven National Laboratory,US,facility
+I177477856,Politecnico di Torino,IT,education
+I197251160,Hebrew University of Jerusalem,IL,education
+I911458345,Amsterdam UMC Location Vrije Universiteit Amsterdam,NL,healthcare
+I88060688,Universidad Politécnica de Madrid,ES,education
+I91045830,Texas A&M University,US,education
+I21370196,Aristotle University of Thessaloniki,GR,education
+I204983213,Harbin Institute of Technology,CN,education
+I2800229700,Helsinki Institute of Physics,FI,facility
+I188497080,Carleton College,US,education
+I50357001,Universidad Carlos III de Madrid,ES,education
+I137902535,North Carolina State University,US,education
+I102064193,University of Siena,IT,education
+I173304897,Universidad de Granada,ES,education
+I55060895,University of Greenwich,GB,education
+I66867065,East China Normal University,CN,education
+I163151501,Hangzhou Normal University,CN,education
+I168635309,University of Calgary,CA,education
+I2738703131,Commissariat à l'Énergie Atomique et aux Énergies Alternatives,FR,government
+I76569877,Southeast University,CN,education
+I204778367,Norwegian University of Science and Technology,NO,education
+I31746571,UNSW Sydney,AU,education
+I4210151352,Biocom,US,nonprofit
+I4577782,Technische Universität Berlin,DE,education
+I1326498283,Institut national de recherche en sciences et technologies du numérique,FR,government
+I99464096,KU Leuven,BE,education
+I116953780,Tongji University,CN,education
+I4210090176,Institute of Computing Technology,CN,facility
+I87445476,Xi'an Jiaotong University,CN,education
+I4210158500,National Institute of Mental Health,US,facility
+I4210132191,Institute for Technical Physics and Materials Science,HU,facility
+I97565354,University of Lausanne,CH,education
+I4210099710,Collegium Budapest,HU,other
+I91136226,University of Sheffield,GB,education
+I230495080,University of Limerick,IE,education
+I134820265,Consejo Superior de Investigaciones Científicas,ES,government
+I4210133173,Research!America (United States),US,company
+I121797337,Leiden University,NL,education
+I188538660,University of Colorado Boulder,US,education
+I51556381,University of Virginia,US,education
+I36234482,University of Bristol,GB,education
+I3018483916,University Medical Center Utrecht,NL,healthcare
+I78988378,Renmin University of China,CN,education
+I11932220,Institució Catalana de Recerca i Estudis Avançats,ES,nonprofit
+I204730241,Université Paris Cité,FR,education
+I4210162935,Federal Agency for Scientific Organizations,RU,government
+I4210095952,Institute for Cross-Disciplinary Physics and Complex Systems,ES,facility
+I182083151,Universidad Rey Juan Carlos,ES,education
+I86987016,KTH Royal Institute of Technology,SE,education
+I162290304,Scuola Superiore Sant'Anna,IT,education
+I174306211,Technion – Israel Institute of Technology,IL,education
+I180437899,University of Bremen,DE,education
+I114017466,University of Technology Sydney,AU,education
+I195460627,University of Aberdeen,GB,education
+I165143802,The University of Queensland,AU,education
+I4210109712,Max Planck Institute for Informatics,DE,facility
+I4210111875,Max Planck Institute for the Physics of Complex Systems,DE,facility
+I44461941,University of Houston,US,education
+I204337017,Aarhus University,DK,education
+I2613432,University of South Florida,US,education
+I889458895,University of Hong Kong,HK,education
+I127077003,IMT School for Advanced Studies Lucca,IT,education
+I4210164937,Microsoft Research (United Kingdom),GB,company
+I4210160447,Universidad de Londres,MX,education
+I4210089289,Estación Biológica de Doñana,ES,facility
+I132053463,Université Libre de Bruxelles,BE,education
+I43439940,University of Southampton,GB,education
+I183935753,King's College London,GB,education
+I181565077,Georgia State University,US,education
+I9224756,Northeastern University,CN,education
+I162608824,University of Sussex,GB,education
+I100930933,University College Dublin,IE,education
+I192454743,Sandia National Laboratories California,US,facility
+I4210166865,Institute of Cognitive Sciences and Technologies,IT,facility
+I141596103,University of Lisbon,PT,education
+I119664326,University of Wolverhampton,GB,education
+I200719446,Vanderbilt University,US,education
+I4210128581,Information and Communication Technologies Centre,AU,facility
+I4210163092,Istituto Nazionale per la Fisica della Materia,IT,facility
+I141472210,University of Alaska Fairbanks,US,education
+I848706,Sungkyunkwan University,KR,education
+I202697423,University of Zurich,CH,education
+I114531698,Tokyo Institute of Technology,JP,education
+I142108993,Southwest University,CN,education
+I108290504,University of Pisa,IT,education
+I162868743,Tianjin University,CN,education
+I189158943,University of Milan,IT,education
