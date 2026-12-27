@@ -6,10 +6,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_agents_md_is_shipped_with_the_package():
+    # Edit AGENTS.md at the root of the repository, then copy it to rhesbm/AGENTS.md: the two must stay the same.
     root = ROOT / "AGENTS.md"
     shipped = Path(rhesbm.__file__).with_name("AGENTS.md")
     assert shipped.read_text() == root.read_text()
     assert "AI assistants" in rhesbm.__doc__
+    assert rhesbm.__doc__.index("Use:") < rhesbm.__doc__.index("This file is for AI assistants")
 
 
 def test_public_names():

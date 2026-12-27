@@ -6,7 +6,7 @@ which is linear in the upper triangle b of B with features phi_kl(e), the fracti
 blocks k and l. A set has only a few distinct pairs of blocks, so the features are kept as sparse rows: memory
 does not grow with the number of blocks.
 
-Estimation follows Section 2.4 of the paper: the objective is the sampled log-likelihood minus normal priors
+Estimation follows Section 2.3 of the paper: the objective is the sampled log-likelihood minus normal priors
 (sigma_B = 2.5 on b, sigma_beta = 1000 on beta). Step 1 maximizes it over (b, beta) by Newton's method with
 backtracking; Step 2 (joint estimation) updates the labels node by node (ICM).
 """

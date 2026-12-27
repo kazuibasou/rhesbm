@@ -15,16 +15,23 @@ dependencies = ["numpy", "scipy", "numba", "threadpoolctl"]
 keywords = ["temporal hypergraphs", "relational event models", "stochastic blockmodels"]
 classifiers = [
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Operating System :: OS Independent",
+    "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering",
 ]
 
 [project.optional-dependencies]
 tutorials = ["jupyterlab", "pandas", "matplotlib", "scikit-learn"]
-test = ["pytest", "scikit-learn"]
+test = ["pytest", "scikit-learn", "pandas"]
 
 [project.urls]
 Homepage = "https://github.com/kazuibasou/rhesbm"
+Repository = "https://github.com/kazuibasou/rhesbm"
+Issues = "https://github.com/kazuibasou/rhesbm/issues"
 Paper = "https://arxiv.org/abs/2612.36675"
 
 [tool.hatch.build.targets.wheel]

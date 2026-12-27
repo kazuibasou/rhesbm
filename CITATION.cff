@@ -9,12 +9,15 @@ authors:
   - family-names: Nakajima
     given-names: Kazuki
     affiliation: Tokyo Metropolitan University
+    orcid: "https://orcid.org/0000-0002-0632-3930"
 repository-code: "https://github.com/kazuibasou/rhesbm"
 license: MIT
 version: "0.1.0"
 keywords:
   - temporal hypergraphs
+  - higher-order networks
   - relational event models
+  - relational hyperevent models
   - stochastic blockmodels
 preferred-citation:
   type: article
@@ -22,6 +25,7 @@ preferred-citation:
     - family-names: Nakajima
       given-names: Kazuki
       affiliation: Tokyo Metropolitan University
+      orcid: "https://orcid.org/0000-0002-0632-3930"
   title: "Relational Hyperevent Stochastic Blockmodels for Temporal Hypergraphs"
   journal: "arXiv preprint arXiv:2612.36675"
   year: 2026

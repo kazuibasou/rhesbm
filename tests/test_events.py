@@ -91,7 +91,7 @@ def _daily(n_days, per_day=3):
     rows = []
     for d in range(n_days):
         for k in range(per_day):
-            rows.append((str(np.datetime64("2020-01-01") + d), [f"n{(d + k) % 7}", f"n{(d + 2 * k + 1) % 7}"]))
+            rows.append((str(np.datetime64("2020-01-01") + np.timedelta64(d, "D")), [f"n{(d + k) % 7}", f"n{(d + 2 * k + 1) % 7}"]))
     return rhesbm.read_events(rows)
 
 
@@ -159,7 +159,7 @@ def test_missing_values():
     ev = rhesbm.read_events([("2024-01-01", ["a", None, "b"]), ("2024-01-02", ["a", float("nan"), "c", ""])])
     assert ev.n_nodes == 3 and ev.adjusted["missing node identifiers (skipped)"] == 3
     with pytest.raises(ValueError, match="item 1: a time stamp is missing"):
-        rhesbm.read_events([("2024-01-01", "a b"), (np.datetime64("NaT"), "a c")])
+        rhesbm.read_events([("2024-01-01", "a b"), (np.datetime64("NaT", "ms"), "a c")])
     with pytest.raises(ValueError, match="time stamp is missing"):
         rhesbm.read_events([("2024-01-01", "a b"), (float("nan"), "a c")], time_unit="s")
 
@@ -191,7 +191,7 @@ def test_no_event_left_names_the_reasons(tmp_path):
 
 def test_node_table_ids_are_stripped_and_missing_times_mean_the_first_event():
     ev = rhesbm.read_events([("2024-01-02", "a b"), ("2024-01-03", "b c")],
-                            nodes=[{"id": " a", "available_from": np.datetime64("NaT")}, {"id": "b "},
+                            nodes=[{"id": " a", "available_from": np.datetime64("NaT", "ms")}, {"id": "b "},
                                    {"id": "c", "available_from": "2024-01-01"}])
     assert ev.nodes == ["c", "a", "b"]
 
@@ -291,3 +291,56 @@ def test_periods_need_two_validation_events_and_controls():
                                 ("2024-01-06", "a b")])
     with pytest.raises(ValueError, match="larger burn_in"):
         first.periods("day", burn_in=0)
+
+
+# --- checks added after the review of 2026-12-27 -----------------------------------------------------------------
+
+def test_event_col_cells_are_one_identifier(tmp_path):
+    p = tmp_path / "a.csv"
+    p.write_text("m,time,person\nm1,2024-04-01,Ana Lopez\nm1,2024-04-01,Ben Kim\nm1,2024-04-01,\n"
+                 "m2,2024-04-02,Ana Lopez\nm2,2024-04-02,Chen Wu\n")
+    ev = rhesbm.read_events(p, event_col="m", nodes_col="person")
+    assert sorted(ev.nodes) == ["Ana Lopez", "Ben Kim", "Chen Wu"]
+    assert ev.adjusted["missing node identifiers (skipped)"] == 1
+    assert "Lopez" in rhesbm.read_events(p, event_col="m", nodes_col="person", sep=" ").nodes
+    pd = pytest.importorskip("pandas")
+    df = pd.read_csv(p)
+    assert rhesbm.read_events(df, event_col="m", nodes_col="person").adjusted["missing node identifiers (skipped)"] == 1
+
+
+def test_pandas_timestamps_of_any_year():
+    pd = pytest.importorskip("pandas")
+    assert to_ms(pd.Timestamp("1600-01-01")) == to_ms("1600-01-01")
+    assert to_ms(pd.Timestamp("2300-06-01T12:00:00.250")) == to_ms("2300-06-01T12:00:00.250")
+    assert to_ms(pd.Timestamp("2024-04-01T10:00:00+09:00")) == to_ms("2024-04-01T01:00:00")
+    with pytest.raises(ValueError, match="fraction of a millisecond"):
+        to_ms(pd.Timestamp("2024-04-01T10:00:00.0005"))
+
+
+def test_left_out_events_do_not_make_nodes_available():
+    rows = [("2020-01-01", "a b"), ("2020-01-01", "x b"), ("2020-01-04", "a c"), ("2020-01-05", "a b"),
+            ("2020-01-06", "b c"), ("2020-01-07", "a c")]
+    ev = rhesbm.read_events(rows, nodes=[{"id": "a"}, {"id": "b", "available_from": "2020-01-05"}, {"id": "c"},
+                                         {"id": "x"}])
+    assert "x" not in ev.nodes
+    assert ev.dropped["events with a node that was not yet available"] == 2
+    assert str(dict(zip(ev.nodes, ev.available_from))["a"]).startswith("2020-01-04")
+
+
+def test_iso_offsets_and_lowercase():
+    assert to_ms("2024-04-01t10:00:00z") == to_ms("2024-04-01T10:00:00Z")
+    assert to_ms("2024-04-01T10:00:00+09") == to_ms("2024-04-01T01:00:00")
+    for bad in ("2024-04-01T10:00:00+25:00", "2024-04-01T10:00:00+09:99"):
+        with pytest.raises(ValueError, match="invalid time zone offset"):
+            to_ms(bad)
+
+
+def test_table_of_units_shows_the_end_of_each_unit():
+    ev = rhesbm.read_events([("2020-01-10", "a b"), ("2020-01-20", "a c"), ("2020-10-05", "b c"),
+                             ("2020-11-05", "a b")])
+    units = ev.periods("month")
+    assert [ev._fmt(r[2]) for r in units.counts()[:2]] == ["2020-02-01", "2020-11-01"]
+    assert "units without events are not listed" in str(units)
+    late = rhesbm.read_events([("9999-11-15", "a b"), ("9999-12-01", "a c"), ("9999-12-31", "b c")])
+    assert [late._fmt(r[2]) for r in late.periods("month").counts()] == ["9999-12-01", "10000-01-01"]
+    assert [late._fmt(r[2]) for r in late.periods("year").counts()] == ["10000-01-01"]

@@ -160,3 +160,54 @@ def test_labels_details_and_more_checks(run):
     with pytest.raises(TypeError, match="list of event sizes"):
         rhesbm.simulate(sizes=3)
     assert rhesbm.RHEM(half_life=h).fit(ev, periods).warnings_ == []
+
+
+# --- checks added after the review of 2026-12-27 -----------------------------------------------------------------
+
+def test_labels_from_pandas(run):
+    pd = pytest.importorskip("pandas")
+    ev, z, periods, res = run
+    table = pd.DataFrame({"id": sorted(z), "block": [z[v] for v in sorted(z)]})
+    by_dict = rhesbm.RHESBM(half_life="1mo", labels=z).fit(ev, periods)
+    by_table = rhesbm.RHESBM(half_life="1mo", labels=table.set_index("id")["block"]).fit(ev, periods)
+    assert np.array_equal(by_dict.loglik_, by_table.loglik_)
+    for row_numbers in (table["block"], table.iloc[1:]["block"]):
+        with pytest.raises(TypeError, match="indexed by row number"):
+            rhesbm.RHESBM(half_life="1mo", labels=row_numbers)
+
+
+def test_blocks_table_with_node_table_columns_named_node_and_block():
+    pd = pytest.importorskip("pandas")
+    ev0, z = rhesbm.simulate(n_nodes=40, n_events=1200, K=2, n_days=240, seed=3)
+    rows = [(str(ev0.times[i]), ev0.event(i)[1]) for i in range(len(ev0))]
+    table = pd.DataFrame({"id": list(range(40)), "block": [f"T{z[v]}" for v in range(40)],
+                          "node": [f"name{v}" for v in range(40)], "attr_node": [f"other{v}" for v in range(40)],
+                          "region": [v % 3 for v in range(40)]})
+    ev = rhesbm.read_events(rows, nodes=table)
+    r = rhesbm.analyze(ev, ev.periods("30d", burn_in=2), half_lives=["1mo"], algorithms="two_step", K_max=3,
+                       verbose=False)
+    df = r.to_dataframe("blocks")
+    assert list(df.columns) == ["node", "block", "attr_block", "attr_attr_node", "attr_node", "region"]
+    assert list(df["attr_attr_node"]) == [f"name{v}" for v in df["node"]]
+    assert list(df["attr_node"]) == [f"other{v}" for v in df["node"]]
+    assert list(df["region"]) == [v % 3 for v in df["node"]]
+    assert df["block"].isin(range(-1, 3)).all()
+
+
+def test_K_cannot_exceed_the_nodes(run):
+    ev, z, periods, res = run
+    with pytest.raises(ValueError, match="nodes available at the start of the test period"):
+        rhesbm.RHESBM(len(ev.nodes) + 1, half_life="1mo").fit(ev, periods)
+
+
+def test_required_half_life_in_the_signature():
+    import inspect
+    assert repr(inspect.signature(rhesbm.RHESBM).parameters["half_life"].default) == "<required>"
+
+
+def test_simulate_size_probabilities():
+    ev, _ = rhesbm.simulate(n_nodes=30, n_events=200, K=2, n_days=50, sizes=(2, 3, 4), size_probs=(0.33333,) * 3,
+                            seed=1)
+    assert len(ev) == 200
+    with pytest.raises(ValueError, match="sizes is empty"):
+        rhesbm.simulate(sizes=(), size_probs=())

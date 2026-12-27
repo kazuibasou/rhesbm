@@ -80,7 +80,7 @@ def _proposal_table(z, s: int, B):
 def simulate(n_nodes: int = 300, n_events: int = 10_000, K: int = 4, *, B_in: float = 1.5, B_out: float = -0.5,
              n_days: int = 2000, sizes=(2, 3, 4, 5), size_probs=(0.50, 0.25, 0.15, 0.10),
              pair_recency: float = 2.0, log_degree: float = 1.5, half_life="1y", start="2000-01-01",
-             seed: int = 42):
+             seed: int = 42) -> tuple[Events, dict]:
     """Draw synthetic events from the RHE-SBM; the defaults are the setting with blocks of the paper.
 
     The n_nodes nodes are divided at random into K blocks of (nearly) equal size, with B[k, k] = B_in and
@@ -102,6 +102,8 @@ def simulate(n_nodes: int = 300, n_events: int = 10_000, K: int = 4, *, B_in: fl
     if isinstance(sizes, (int, np.integer, str)):
         raise TypeError(f"sizes must be a list of event sizes, such as (2, 3): {sizes!r}")
     sizes = [check_int(s, "each of sizes", 2) for s in sizes]
+    if not sizes:
+        raise ValueError("sizes is empty; give at least one event size, such as (2, 3)")
     if max(sizes) > n_nodes:
         raise ValueError(f"sizes must be at most n_nodes = {n_nodes}: {max(sizes)}")
     probs = np.asarray(size_probs, dtype=float)
@@ -116,7 +118,7 @@ def simulate(n_nodes: int = 300, n_events: int = 10_000, K: int = 4, *, B_in: fl
         B = np.full((K, K), float(B_out))
         np.fill_diagonal(B, float(B_in))
     days = (np.arange(n_events) * int(n_days) // int(n_events)).astype(int)
-    sz = rng.choice(np.asarray(sizes), size=int(n_events), p=np.asarray(size_probs))
+    sz = rng.choice(np.asarray(sizes), size=int(n_events), p=probs / probs.sum())
     events = _draw_events(z, B, days, sz, rng, float(pair_recency), float(log_degree),
                           None if half_life is None else duration_ms(half_life, "half_life"))
     t0 = to_ms(start)

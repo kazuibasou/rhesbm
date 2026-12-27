@@ -14,6 +14,7 @@ import time
 from collections.abc import Mapping
 from itertools import combinations
 from numbers import Integral
+from typing import TYPE_CHECKING
 
 import numpy as np
 from scipy.stats import norm
@@ -22,6 +23,9 @@ from . import __version__
 from .events import Events, Periods, _is_missing, check_int, duration_ms, format_duration
 from .models import Design, check_n_jobs, fit_rhesbm, heldout_loglik, ridge_vector, robust_covariance
 from .statistics import STATISTICS, HistoryStatistics, derive_rng, sample_choice_sets
+
+if TYPE_CHECKING:
+    import pandas
 
 ALGORITHMS = ("joint", "two_step")
 _ALGORITHM_NAMES = {"joint": "joint estimation", "two_step": "two-step estimation"}
@@ -134,6 +138,9 @@ class _Data:
         b = periods.boundaries
         idx_fit = np.flatnonzero((t >= b[0]) & (t < periods.test_start))
         self.fit_sets = sample_choice_sets(events, idx_fit, q, derive_rng(seed, 1))
+        # As in the code of the paper, the controls of each validation unit and of the test period are drawn from
+        # the same random stream, derive_rng(seed, 2), started anew for each period: the controls of a period are a
+        # uniform sample, but those of different periods are not independent of each other.
         self.eval_sets = []
         for _, s, e in periods.intervals()[1:]:
             idx = np.flatnonzero((t >= s) & (t < e))
@@ -188,8 +195,29 @@ class Result:
       of every choice set, whose coefficient is not identified)
     - `blocks`: {node: block} of the selected RHE-SBM, refitted to the training and validation periods
       (-1 for nodes without an event before the test period)
+    - `fits`: {"RHEM": fit, "RHE-SBM": fit or None}, the refitted models; `fits["RHE-SBM"].B` is the block
+      matrix and `fit.beta` the coefficients per unit of each statistic, in the order of `rhesbm.STATISTICS`
     - `validation`: the held-out log-likelihoods of the selection; `warnings`; `periods`; `settings`
     """
+
+    h_star: str
+    half_life_ms: int | None
+    K_star: int
+    K_star_by_algorithm: dict
+    K_max: int
+    algorithm: str | None
+    test: Comparison | None
+    test_by_type: dict
+    event_type_shares: dict
+    coefficients: list
+    blocks: dict
+    fits: dict
+    validation: dict
+    warnings: list
+    periods: Periods
+    settings: dict
+    node_attributes: dict
+    run_time_s: float
 
     def __init__(self, **kw):
         self.__dict__.update(kw)
@@ -233,17 +261,26 @@ class Result:
         return {"validation": val, "test": test, "coefficients": list(self.coefficients),
                 "blocks": [{"node": k, "block": v} for k, v in self.blocks.items()]}
 
-    def to_dataframe(self, name: str = "coefficients"):
+    def to_dataframe(self, name: str = "coefficients") -> pandas.DataFrame:
         """One of the tables ("validation", "test", "coefficients", or "blocks") as a pandas DataFrame; the
-        blocks come with the columns of the node table."""
+        blocks come with the columns of the node table (a column named node or block becomes attr_node or
+        attr_block, with another attr_ if the node table has a column of that name too)."""
         import pandas as pd
         if name not in _TABLE_COLUMNS:
             raise ValueError(f"name must be one of {list(_TABLE_COLUMNS)}: {name!r}")
         rows = self.tables()[name]
         df = pd.DataFrame(rows) if rows else pd.DataFrame(columns=_TABLE_COLUMNS[name])
         if name == "blocks" and self.node_attributes:
+            pos = [self._node_pos[v] for v in df["node"]]
+            used = {"node", "block", *self.node_attributes}
             for col, vals in self.node_attributes.items():
-                df[col] = [vals[self._node_pos[v]] for v in df["node"]]
+                new = col
+                if col in ("node", "block"):
+                    new = f"attr_{col}"
+                    while new in used:
+                        new = f"attr_{new}"
+                    used.add(new)
+                df[new] = [vals[k] for k in pos]
         return df
 
     def _fmt(self, ms):
@@ -456,7 +493,7 @@ def _algorithm_list(algorithms):
     return tuple(a for a in ALGORITHMS if a in algs)
 
 
-def analyze(events: Events, periods, half_lives, *, algorithms=ALGORITHMS, K_max: int = None,
+def analyze(events: Events, periods, half_lives, *, algorithms=ALGORITHMS, K_max: int | None = None,
             n_controls: int = 20, n_init: int = 10, seed: int = 42, n_jobs: int = 1, verbose: bool = True) -> Result:
     """Select and compare the RHE-SBM with the RHEM, as in Section 2.5 of the paper.
 
@@ -660,7 +697,14 @@ def _analyze(events, periods, hs, algs, K_max, n_controls, n_init, seed, n_jobs,
 # Single models
 # ---------------------------------------------------------------------------
 
-_UNSET = object()
+class _Required:
+    """The default of an argument that must be passed (shown as <required> by help())."""
+
+    def __repr__(self) -> str:
+        return "<required>"
+
+
+_UNSET = _Required()
 
 
 class RHESBM:
@@ -677,12 +721,22 @@ class RHESBM:
     After `fit(events, periods)`: `blocks_` ({node: block}, -1 for nodes without an event before the test
     period), `B_` (block affinities), `coefficients_` and `standard_errors_` (per standard deviation of each
     statistic; robust; None if not identified), `loglik_` (held-out log-likelihood of each test event),
-    `objective_`, and `warnings_` (Newton's method stopped by a safeguard, or joint estimation without meeting
-    the stopping rule). With labels, block k is the k-th of `label_names_` (the distinct labels in sorted order),
-    and the rows and columns of `B_` follow that order.
+    `objective_`, `warnings_` (Newton's method stopped by a safeguard, or joint estimation without meeting
+    the stopping rule), and `fit_` (the fitted model; `fit_.beta` holds the coefficients per unit of each
+    statistic, in the order of `rhesbm.STATISTICS`). With labels, `K` becomes the number of distinct labels,
+    block k is the k-th of `label_names_` (the distinct labels in sorted order), and the rows and columns of `B_`
+    follow that order.
+
+    Only differences between the entries of `B_` are identified (the entries on and above the diagonal average to
+    zero): compare entries, such as B_kk with B_kl, rather than reading their signs.
+
+    Without labels, K is at most the number of nodes available at the start of the test period. The memory grows with the fourth power
+    of K (the Hessian has (K(K+1)/2)^2 entries for the block affinities). To refit faster with another K, the
+    eigenvectors of the spectral initialization stay on `events` (8 n^2 bytes for n nodes, two at most);
+    `analyze()` removes them at its end.
     """
 
-    def __init__(self, K: int = None, *, half_life=_UNSET, algorithm: str = "two_step", labels=None,
+    def __init__(self, K: int | None = None, *, half_life=_UNSET, algorithm: str = "two_step", labels=None,
                  n_controls: int = 20, n_init: int = 10, seed: int = 42, n_jobs: int = 1):
         if half_life is _UNSET:
             raise TypeError("pass half_life, such as half_life='10min' (None or 'inf': no decay)")
@@ -711,13 +765,18 @@ class RHESBM:
     def _h(self):
         return _half_life_ms(self.half_life, "half_life")
 
-    def fit(self, events: Events, periods):
+    def fit(self, events: Events, periods) -> RHESBM:
         """Fit the model to the events before the test period and evaluate it on the test period."""
         with _RUN_LOCK:
             return self._fit(events, periods)
 
     def _fit(self, events: Events, periods):
         periods = _as_periods(events, periods)
+        if self.labels is None:
+            n_avail = int(np.searchsorted(events._available, periods.test_start, side="right"))
+            if self.K > n_avail:
+                raise ValueError(f"K = {self.K:,} is more than the {n_avail:,} nodes available at the start of the "
+                                 "test period")
         data = _data_for(events, periods, self.n_controls, self.seed)
         cs, st, n_before, ecs, est = data.fold(periods.n_validation, self._h())
         if self.labels is not None:
@@ -767,9 +826,9 @@ def _as_label_map(labels) -> dict:
     if isinstance(labels, Mapping):
         return dict(labels)
     if hasattr(labels, "items") and hasattr(labels, "index"):            # a pandas Series indexed by node
-        if type(labels.index).__name__ == "RangeIndex":
+        if type(labels.index).__name__ == "RangeIndex" and labels.index.name is None:
             raise TypeError("labels is a Series indexed by row number (0, 1, 2, ...); index it by node, such as "
-                            "table.set_index('id')['class']")
+                            "table.set_index('id')['class'], or pass a dict {node: label}")
         if getattr(labels.index, "has_duplicates", False):
             raise ValueError("labels has a node twice in its index")
         return dict(labels.items())

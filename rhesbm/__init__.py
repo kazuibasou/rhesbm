@@ -2,6 +2,13 @@
 
 Paper: K. Nakajima, Relational Hyperevent Stochastic Blockmodels for Temporal Hypergraphs,
 arXiv:2612.36675 (2026).
+
+Use: events = rhesbm.read_events(...); periods = events.periods(unit, burn_in=...);
+result = rhesbm.analyze(events, periods, half_lives=[...]); print(result.summary()).
+Single models: rhesbm.RHEM, rhesbm.RHESBM, and rhesbm.compare(); synthetic data: rhesbm.simulate().
+README and tutorials: https://github.com/kazuibasou/rhesbm
+
+The guide for AI assistants (AGENTS.md of the repository) follows.
 """
 
 __version__ = "0.1.0"

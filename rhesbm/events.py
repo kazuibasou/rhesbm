@@ -48,8 +48,8 @@ _DURATION = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*([a-z]+)\s*$")
 _NUMBER = re.compile(r"^\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?\s*$")
 _ISO = re.compile(
     r"^\s*(?P<y>\d{4})-(?P<mo>\d{2})-(?P<d>\d{2})"
-    r"(?:[T ](?P<h>\d{2}):(?P<mi>\d{2})(?::(?P<s>\d{2})(?:[.,](?P<f>\d+))?)?)?"
-    r"\s*(?P<tz>Z|[+-]\d{2}:?\d{2})?\s*$")
+    r"(?:[Tt ](?P<h>\d{2}):(?P<mi>\d{2})(?::(?P<s>\d{2})(?:[.,](?P<f>\d+))?)?)?"
+    r"\s*(?P<tz>[Zz]|[+-]\d{2}(?::?\d{2})?)?\s*$")
 _EPOCH_ORDINAL = _dt.date(1970, 1, 1).toordinal()
 _EPOCH = _dt.datetime(1970, 1, 1)
 _ONE_MS = _dt.timedelta(milliseconds=1)
@@ -151,10 +151,13 @@ def _iso_to_ms(s: str) -> int:
             raise ValueError(f"time stamp {s!r} has a fraction of a millisecond, which is not supported")
         ms += int(f[:3].ljust(3, "0")) if f else 0
     tz = m["tz"]
-    if tz and tz != "Z":
+    if tz and tz not in ("Z", "z"):
         sign = 1 if tz[0] == "+" else -1
         digits = tz[1:].replace(":", "")
-        ms -= sign * (int(digits[:2]) * MS_PER_HOUR + int(digits[2:]) * MS_PER_MINUTE)
+        hours, minutes = int(digits[:2]), int(digits[2:] or 0)
+        if hours > 23 or minutes > 59:
+            raise ValueError(f"time stamp {s!r} has an invalid time zone offset")
+        ms -= sign * (hours * MS_PER_HOUR + minutes * MS_PER_MINUTE)
     return ms
 
 
@@ -191,7 +194,7 @@ def _number_to_ms(value, time_unit: str) -> int:
     return int(whole)
 
 
-def to_ms(value, time_unit: str = None) -> int:
+def to_ms(value, time_unit: str | None = None) -> int:
     """Convert one time stamp to integer milliseconds since 1970-01-01T00:00:00 UTC.
 
     Accepts ISO 8601 strings (a time zone is converted to UTC; no time zone means UTC), datetime and date
@@ -201,6 +204,8 @@ def to_ms(value, time_unit: str = None) -> int:
     """
     if _is_missing(value):
         raise ValueError("a time stamp is missing")
+    if type(value).__name__ == "Timestamp" and hasattr(value, "to_datetime64"):     # pandas, any year (UTC)
+        value = value.to_datetime64()
     if isinstance(value, str):
         if _NUMBER.match(value):
             return _number_to_ms(value, time_unit)
@@ -210,11 +215,6 @@ def to_ms(value, time_unit: str = None) -> int:
         if ms.astype(value.dtype) != value:
             raise ValueError(f"time stamp {value} has a fraction of a millisecond, which is not supported")
         return int(ms.astype(np.int64))
-    if type(value).__name__ == "Timestamp" and hasattr(value, "value"):     # pandas
-        q, r = divmod(int(value.value), 1_000_000)
-        if r:
-            raise ValueError(f"time stamp {value} has a fraction of a millisecond, which is not supported")
-        return q
     if isinstance(value, _dt.datetime):
         if value.tzinfo is not None:
             value = value.astimezone(_dt.timezone.utc).replace(tzinfo=None)
@@ -263,6 +263,19 @@ def _unit_start(ms: int, unit: str) -> int:
     else:
         date = date.replace(month=1, day=1)
     return (date.toordinal() - _EPOCH_ORDINAL) * MS_PER_DAY
+
+
+_UNIT_SPAN = {"hour": MS_PER_HOUR, "day": MS_PER_DAY, "week": MS_PER_WEEK}
+
+
+def _unit_end(start: int, unit: str) -> int:
+    """The end of the unit of time that starts at `start`: the next calendar unit, or start + the length."""
+    if unit in ("month", "year"):                # numpy, which goes beyond the year 9999
+        t = np.datetime64(start, "ms").astype("datetime64[M]" if unit == "month" else "datetime64[Y]") + 1
+        return int(t.astype("datetime64[ms]").astype(np.int64))
+    if unit in CALENDAR_UNITS:
+        return _unit_start(start + _UNIT_SPAN[unit], unit)
+    return start + duration_ms(unit, "unit")
 
 
 def _unit_name(unit: str) -> str:
@@ -351,7 +364,7 @@ class Events:
     def n_nodes(self) -> int:
         return len(self.nodes)
 
-    def event(self, i: int):
+    def event(self, i: int) -> tuple:
         """The time stamp and the node identifiers of event i."""
         idx = self._members[self._ptr[i]:self._ptr[i + 1]]
         return self.times[i], [self.nodes[j] for j in idx]
@@ -390,7 +403,7 @@ class Events:
         """The end of the data in milliseconds: one time step after the last time stamp."""
         return int(self._t[-1]) + self.step
 
-    def periods(self, unit, burn_in: int = None, end=None) -> "Periods":
+    def periods(self, unit, burn_in: int | None = None, end=None) -> "Periods":
         """Split the events into the burn-in, training, validation, and test periods.
 
         Two forms, as the `bins` of `numpy.histogram`:
@@ -472,7 +485,7 @@ class Periods:
     unit, the start of the test period, and the end.
     """
 
-    def __init__(self, events: Events, boundaries, unit: str = None, burn_in: int = None, units=None):
+    def __init__(self, events: Events, boundaries, unit: str | None = None, burn_in: int | None = None, units=None):
         self.unit, self.burn_in, self._units = unit, burn_in, units
         self._events = events
         self.boundaries = None if boundaries is None else [int(b) for b in boundaries]
@@ -540,14 +553,16 @@ class Periods:
                              "be compared with other sets of nodes; start the training period later (a larger "
                              "burn_in), or give the times at which nodes become available in a node table")
 
-    def counts(self, events: Events = None) -> list:
+    def counts(self, events: Events | None = None) -> list:
         """Rows of the table: (role, start, end, number of events, number of events with a new node, that is,
         a node whose first event is in the period). A node new in the test period has no estimated block."""
         ev = events or self._events
         t = ev._t
         rows = []
         if not self.is_split:
+            # the end of each unit itself (a later unit starts after a gap when the units between have no event)
             for s, e in self._units:
+                e = min(e, _unit_end(s, self.unit))
                 rows.append(("", s, e) + self._count(ev, s, e))
             return rows
         b = self.boundaries
@@ -589,6 +604,7 @@ class Periods:
             lines.append(f"  {role:<14}{ev._fmt(s):<26}{ev._fmt(e):<26}{n:>9,}  {share}")
         lines.append("  with a new node: the share of the events with a node whose first event is in the period")
         if not self.is_split:
+            lines.append("  units without events are not listed")
             lines.append(f"  {len(rows)} units; choose burn_in, the number of units at the start whose events "
                          "only build up the history")
         return "\n".join(lines)
@@ -618,10 +634,13 @@ def _node_id(x):
 
 def _split_cell(cell, sep, one_node: bool):
     """The node identifiers in a cell and the number of missing identifiers skipped. A cell is a string of
-    identifiers separated by `sep` or a list; in a table with one row per node (event_col), it can also be a
-    single identifier, such as an integer."""
+    identifiers separated by `sep` (one identifier if `sep` is None) or a list; in a table with one row per node
+    (event_col), it can also be a single identifier, such as an integer. In such a table, a cell without an
+    identifier counts as one missing identifier."""
     if isinstance(cell, str):
-        return [x.strip() for x in cell.split(sep) if x.strip()], 0
+        ids = ([cell.strip()] if cell.strip() else []) if sep is None else [x.strip() for x in cell.split(sep)
+                                                                            if x.strip()]
+        return ids, int(one_node and not ids)
     if isinstance(cell, (list, tuple, set, frozenset, np.ndarray)):
         out, missing = [], 0
         for x in cell:
@@ -854,7 +873,7 @@ def _read_node_table(nodes, time_unit):
         else:
             try:
                 avail.append(to_ms(a, time_unit))
-            except (ValueError, TypeError) as err:
+            except (ValueError, TypeError, OverflowError) as err:
                 raise type(err)(f"{loc}: {err}") from None
         for name in attrs:
             attrs[name].append(r.get(name))
@@ -872,8 +891,8 @@ def _check_range(times_ms) -> None:
                          "outside the years 1 to 9999; check time_unit (for example, milliseconds read as seconds)")
 
 
-def read_events(source, *, nodes=None, time_col: str = "time", nodes_col: str = "nodes", event_col: str = None,
-                sep: str = " ", time_unit: str = None) -> Events:
+def read_events(source, *, nodes=None, time_col: str = "time", nodes_col: str = "nodes",
+                event_col: str | None = None, sep: str | None = None, time_unit: str | None = None) -> Events:
     """Read events, each with a time stamp and a set of two or more nodes.
 
     source: a CSV or TSV file (one event per row; or one row per node of an event, with `event_col`), a JSON
@@ -881,21 +900,25 @@ def read_events(source, *, nodes=None, time_col: str = "time", nodes_col: str = 
         "timestamp"), a pandas DataFrame, a list of dicts (rows), or a list of (time, nodes) pairs.
     nodes: an optional node table (a CSV file, a DataFrame, a list of dicts, or {id: available_from}) with a
         column "id" and, optionally, "available_from", the time at which each node becomes available; by
-        default a node becomes available at its first event. Its other columns are kept in
-        `Events.node_attributes`, and its order breaks ties in the order of the nodes.
+        default a node becomes available at its first event (among the events that are kept). Its other columns
+        are kept in `Events.node_attributes`, and its order breaks ties in the order of the nodes.
     time_col, nodes_col: the columns (or keys) of the time stamps and of the nodes. A cell of nodes is a
-        string of identifiers separated by `sep` (white space around each one is removed) or a list; with
-        `event_col`, it can also be one identifier, such as an integer.
-    event_col: the column that identifies the event of each row, when each row holds one node of an event.
+        string of identifiers separated by `sep` (white space around each one is removed) or a list.
+    event_col: the column that identifies the event of each row, when each row holds one node of an event. A
+        cell of nodes is then one identifier, such as "Ana Lopez" or an integer, unless `sep` is given.
+    sep: the separator of the identifiers in a string cell; by default a space, and none with `event_col`.
     time_unit: for numeric time stamps (numbers, or numbers written in a CSV file), "ms", "s", "min", "h", or
         "d" since 1970-01-01 UTC.
 
     Time stamps are ISO 8601 dates or date-times; a time zone is converted to UTC, and no time zone means UTC.
     Events with the same time stamp do not enter each other's history. An event with fewer than two distinct
-    nodes is left out, and so is an event with a node that is not yet available, and a row without an event
-    identifier (with `event_col`). A node listed twice in an event is kept once, and a missing node identifier
-    (None, NaN, or an empty string in a list) is skipped; `print(events)` reports these numbers.
+    nodes is left out, and so is an event with a node that is not yet available according to the node table,
+    and a row without an event identifier (with `event_col`). A node listed twice in an event is kept once, and a
+    missing node identifier (None, NaN, an empty string in a list, or an empty cell in a table with one row per
+    node) is skipped; `print(events)` reports these numbers.
     """
+    if sep is None and event_col is None:
+        sep = " "
     rows, dropped, adjusted, rule = _read_source(source, time_col, nodes_col, event_col, sep)
     cache = {}
     parsed = []
@@ -911,7 +934,7 @@ def read_events(source, *, nodes=None, time_col: str = "time", nodes_col: str = 
                 continue
             try:
                 ms = to_ms(tv, time_unit)
-            except (ValueError, TypeError) as err:
+            except (ValueError, TypeError, OverflowError) as err:
                 raise type(err)(f"{loc}: {err}") from None
             ts.append(ms)
             if key is not None:
@@ -935,16 +958,11 @@ def read_events(source, *, nodes=None, time_col: str = "time", nodes_col: str = 
         parsed.sort(key=lambda r: r[0])          # stable: events with the same time stamp keep their order
     dropped["events with fewer than two distinct nodes"] = n_small
 
-    # nodes and the times at which they become available
-    first = {}
-    for t, ids, _, _ in parsed:
-        for v in ids:
-            if v not in first:
-                first[v] = t
+    # the node table, and the events left out because a node becomes available (by the table) after them
     if nodes is not None:
         table_ids, table_avail, attrs = _read_node_table(nodes, time_unit)
         known = set(table_ids)
-        missing = [v for v in first if v not in known]
+        missing = [v for v in dict.fromkeys(v for _, ids, _, _ in parsed for v in ids) if v not in known]
         if missing:
             as_str = {str(v) for v in table_ids}
             if all(str(v) in as_str for v in missing[:20]):
@@ -953,21 +971,34 @@ def read_events(source, *, nodes=None, time_col: str = "time", nodes_col: str = 
                                  "integers")
             raise ValueError(f"{len(missing)} nodes of the events are not in the node table, for example "
                              f"{missing[:3]}")
-        base = table_ids
+        explicit = {v: a for v, a in zip(table_ids, table_avail) if a is not None}
+    else:
+        explicit = {}
+    kept, n_unavailable = [], 0
+    for row in parsed:
+        if any(explicit.get(v, row[0]) > row[0] for v in row[1]):
+            n_unavailable += 1
+        else:
+            kept.append(row)
+    # a node without a time in the node table becomes available at its first kept event
+    first = {}
+    for t, ids, _, _ in kept:
+        for v in ids:
+            if v not in first:
+                first[v] = t
+    if nodes is not None:
         avail = {}
         for v, a in zip(table_ids, table_avail):
-            if a is None:
-                if v in first:
-                    avail[v] = first[v]
-            else:
+            if a is not None:
                 avail[v] = a
-        base = [v for v in base if v in avail]
+            elif v in first:
+                avail[v] = first[v]
+        base = [v for v in table_ids if v in avail]
         rank = {v: k for k, v in enumerate(table_ids)}
         attrs = {k: [col[rank[v]] for v in base] for k, col in attrs.items()}
     else:
         avail = dict(first)
-        key = _natural_key(list(first))
-        base = sorted(first, key=key)
+        base = sorted(first, key=_natural_key(list(first)))
         attrs = {}
     _check_range([t for t, _, _, _ in parsed] + list(avail.values()))
     order = sorted(range(len(base)), key=lambda k: (avail[base[k]], k))
@@ -977,23 +1008,20 @@ def read_events(source, *, nodes=None, time_col: str = "time", nodes_col: str = 
     available = np.array([avail[v] for v in node_ids], dtype=np.int64)
 
     times, ptr, members = [], [0], []
-    n_unavailable = n_dup = 0
-    for t, ids, _, dup in parsed:
-        idx = sorted(index[v] for v in ids)
-        if available[idx[-1]] > t:
-            n_unavailable += 1
-            continue
+    n_dup = 0
+    for t, ids, _, dup in kept:
         times.append(t)
-        members.extend(idx)
+        members.extend(sorted(index[v] for v in ids))
         ptr.append(len(members))
         n_dup += dup
     dropped["events with a node that was not yet available"] = n_unavailable
     adjusted = {"events with a node listed twice (kept once)": n_dup, **adjusted}
     if not times:
         reasons = "; ".join(f"{n:,} {why}" for why, n in dropped.items() if n) or "none"
+        split = "each cell is one identifier" if sep is None else f"now {sep!r}"
         raise ValueError(f"no event is left of the {len(rows):,} read (left out: {reasons}). Check sep, the "
-                         f"separator of the nodes in a cell (now {sep!r}); event_col, if each row holds one node of "
-                         "an event; and time_col and nodes_col")
+                         f"separator of the nodes in a cell ({split}); event_col, if each row holds one node of an "
+                         "event; and time_col and nodes_col")
     numeric = list(kinds) == [True]
     return Events(node_ids, np.array(times, dtype=np.int64), np.array(ptr, dtype=np.int64),
                   np.array(members, dtype=np.int64), available, dropped, attrs,
