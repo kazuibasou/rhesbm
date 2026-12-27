@@ -100,7 +100,6 @@ If you work with an AI assistant (e.g., Claude Code), ask it to read [AGENTS.md]
 - Node attributes, such as the department of an employee, do not enter the models. You can compare them with the estimated blocks or fix the blocks at them (`rhesbm.RHESBM(..., labels={node: label})`).
 - A node stays available until the end of the data, even after it leaves, such as an employee who leaves a company.
 - The memory grows with the square of the number of nodes (about 4 GB for 8,000 nodes), and events with hundreds of nodes take much time and memory. The data of the paper have up to 3,021 nodes, and their largest event has 164 nodes.
-- If the nodes are people, make sure that this use of the data is permitted, for example by their consent, by an ethics board, or by the terms of the source. The blocks are estimates that can change with the seed; do not use them to make decisions about individuals. `result.to_dict()` and `result.to_dataframe("blocks")` contain the identifiers of the nodes; remove them or replace them with pseudonyms before you share the results.
 
 ## Reading the results
 
